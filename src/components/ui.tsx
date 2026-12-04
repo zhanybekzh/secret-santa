@@ -15,10 +15,13 @@ export function Button({
   variant = "primary",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
-  const base = "rounded-lg px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  const base =
+    "rounded-lg px-4 py-3 text-sm font-bold transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none cursor-pointer";
   const styles = {
-    primary: "bg-accent text-white hover:bg-[#25573a]",
-    secondary: "bg-card border border-border text-ink hover:bg-accent-light",
+    primary:
+      "bg-gradient-to-br from-accent to-pine text-white shadow-[0_4px_14px_-4px_rgba(22,56,38,0.55)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-6px_rgba(22,56,38,0.6)] hover:from-[#357a50] hover:to-pine active:translate-y-0",
+    secondary:
+      "bg-card border border-border text-ink hover:border-gold hover:bg-gold-light hover:-translate-y-0.5",
     ghost: "bg-transparent text-accent hover:underline",
   };
   return <button className={`${base} ${styles[variant]} ${className}`} {...props} />;

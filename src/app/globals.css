@@ -28,8 +28,16 @@
 }
 
 body {
-  background: var(--bg);
   color: var(--ink);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 900px 600px at 8% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent),
+    radial-gradient(ellipse 800px 600px at 100% 10%, color-mix(in srgb, var(--gold) 18%, transparent), transparent),
+    radial-gradient(ellipse 700px 500px at 15% 110%, color-mix(in srgb, var(--accent) 10%, transparent), transparent),
+    radial-gradient(circle, color-mix(in srgb, var(--pine) 14%, transparent) 1.3px, transparent 1.3px);
+  background-size: auto, auto, auto, 26px 26px;
+  background-attachment: fixed, fixed, fixed, fixed;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
 }
 
 h1 {
