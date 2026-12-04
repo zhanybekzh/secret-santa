@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/session";
 import { Button, Card, Eyebrow } from "@/components/ui";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { EditRoomForm } from "@/components/edit-room-form";
+import { PairsReveal } from "@/components/pairs-reveal";
 import { formatBudget } from "@/lib/currency";
 import { adminUpdateRoom, logoutAdmin } from "../actions";
 
@@ -15,6 +16,7 @@ export default async function AdminDashboardPage() {
     include: {
       host: true,
       _count: { select: { participants: true } },
+      participants: { include: { assignedTo: true } },
     },
   });
 
@@ -85,6 +87,13 @@ export default async function AdminDashboardPage() {
                   location={room.location}
                   meetingTime={room.meetingTime}
                 />
+                {room.status === "DRAWN" && (
+                  <PairsReveal
+                    pairs={room.participants
+                      .filter((p) => p.assignedTo)
+                      .map((p) => ({ giver: p.name, recipient: p.assignedTo!.name }))}
+                  />
+                )}
               </div>
             </Card>
           );

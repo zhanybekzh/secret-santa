@@ -39,23 +39,21 @@ export function EditRoomForm({
         <Label htmlFor="edit-name">Название обмена</Label>
         <Input id="edit-name" name="name" defaultValue={name} required />
       </div>
-      <div className="flex gap-4">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label htmlFor="edit-revealDate">Дата вскрытия</Label>
-          <Input id="edit-revealDate" name="revealDate" type="date" defaultValue={revealDate ?? ""} />
-        </div>
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Label htmlFor="edit-budget">Бюджет подарка</Label>
-          <div className="grid grid-cols-[1fr_7rem] gap-2">
-            <Input id="edit-budget" name="budget" defaultValue={budget ?? ""} className="min-w-0" />
-            <Select name="budgetCurrency" defaultValue={budgetCurrency} className="min-w-0">
-              <option value="USD">USD $</option>
-              <option value="KZT">KZT ₸</option>
-            </Select>
-          </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-revealDate">Дата вскрытия</Label>
+        <Input id="edit-revealDate" name="revealDate" type="date" defaultValue={revealDate ?? ""} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-budget">Бюджет подарка</Label>
+        <div className="grid grid-cols-[1fr_7rem] gap-2">
+          <Input id="edit-budget" name="budget" defaultValue={budget ?? ""} className="min-w-0" />
+          <Select name="budgetCurrency" defaultValue={budgetCurrency} className="min-w-0">
+            <option value="USD">USD $</option>
+            <option value="KZT">KZT ₸</option>
+          </Select>
         </div>
       </div>
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label htmlFor="edit-location">Место встречи</Label>
           <Input id="edit-location" name="location" defaultValue={location ?? ""} />

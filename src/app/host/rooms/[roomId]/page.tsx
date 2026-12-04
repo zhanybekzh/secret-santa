@@ -22,7 +22,7 @@ export default async function RoomLobbyPage({
     where: { id: roomId },
     include: {
       host: true,
-      participants: { orderBy: { createdAt: "asc" }, include: { assignedTo: true } },
+      participants: { orderBy: { createdAt: "asc" } },
       exclusions: { include: { participantA: true, participantB: true } },
     },
   });
@@ -199,13 +199,11 @@ export default async function RoomLobbyPage({
           </Card>
 
           {room.status === "DRAWN" && (
-            <Card className="flex flex-col gap-2">
-              <h3 className="text-base font-bold">Пары (видно только хосту)</h3>
-              {room.participants.map((p) => (
-                <div key={p.id} className="text-sm">
-                  {p.name} → <strong>{p.assignedTo?.name ?? "—"}</strong>
-                </div>
-              ))}
+            <Card className="flex flex-col gap-1">
+              <h3 className="text-base font-bold">Жеребьёвка проведена</h3>
+              <p className="text-sm text-muted">
+                Пары скрыты, потому что вы тоже участвуете в обмене — каждый получит пару на почту.
+              </p>
             </Card>
           )}
         </aside>
