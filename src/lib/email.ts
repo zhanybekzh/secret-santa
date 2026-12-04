@@ -129,6 +129,7 @@ export async function sendRevealEmail(params: {
   location?: string | null;
   meetingTime?: string | null;
   wishlist: string[];
+  aiGiftSuggestion?: string | null;
   revealUrl: string;
 }) {
   const subject = `Жеребьёвка «${params.roomName}» готова`;
@@ -157,6 +158,15 @@ export async function sendRevealEmail(params: {
       <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${MUTED};">Идеи подарка</div>
       ${wishlistHtml}
     </div>
+
+    ${
+      params.aiGiftSuggestion
+        ? `<div style="margin-top:16px;padding:14px;border-radius:12px;background:${BG};">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${BRAND_GREEN};">Идея от ИИ</div>
+            <p style="margin:4px 0 0;font-size:14px;color:${INK};">${escapeHtml(params.aiGiftSuggestion)}</p>
+          </div>`
+        : ""
+    }
 
     ${details}
 

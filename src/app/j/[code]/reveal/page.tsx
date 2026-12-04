@@ -23,8 +23,11 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
   if (!me || !me.assignedTo) redirect(`/j/${room.code}/profile`);
 
   const recipient = me.assignedTo;
-  const suggestion = suggestGiftIdea(recipient.hobbies, recipient.wishlist);
   const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
+  // Normally computed once right after the draw and cached on `me`; fall back
+  // to computing it on the fly if it's missing for any reason (e.g. the draw
+  // ran before this field existed).
+  const suggestion = me.aiGiftSuggestion ?? (await suggestGiftIdea(recipient.hobbies, recipient.wishlist, budgetLabel));
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">

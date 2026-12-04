@@ -30,9 +30,9 @@ export default function NewRoomPage() {
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
               <Label htmlFor="budget">Бюджет подарка</Label>
-              <div className="flex gap-2">
-                <Input id="budget" name="budget" placeholder="25" className="flex-1" />
-                <Select name="budgetCurrency" defaultValue="USD" className="w-28">
+              <div className="grid grid-cols-[1fr_7rem] gap-2">
+                <Input id="budget" name="budget" placeholder="25" className="min-w-0" />
+                <Select name="budgetCurrency" defaultValue="USD" className="min-w-0">
                   <option value="USD">USD $</option>
                   <option value="KZT">KZT ₸</option>
                 </Select>

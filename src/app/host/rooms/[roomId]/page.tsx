@@ -6,6 +6,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { addExclusion, removeExclusion, runDraw } from "../actions";
 import { DrawButton } from "./draw-button";
+import { EditRoomForm } from "./edit-room-form";
 import { formatBudget } from "@/lib/currency";
 
 export default async function RoomLobbyPage({
@@ -132,6 +133,16 @@ export default async function RoomLobbyPage({
               )}
             </Card>
           )}
+
+          <EditRoomForm
+            roomId={room.id}
+            name={room.name}
+            budget={room.budget}
+            budgetCurrency={room.budgetCurrency}
+            revealDate={room.revealDate ? room.revealDate.toISOString().slice(0, 10) : null}
+            location={room.location}
+            meetingTime={room.meetingTime}
+          />
 
           <Card className="flex flex-col gap-1">
             <h3 className="text-base font-bold">Исключения жеребьёвки</h3>

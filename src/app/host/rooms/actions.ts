@@ -8,6 +8,7 @@ import { generateRoomCode } from "@/lib/codes";
 import { computeDraw } from "@/lib/draw";
 import { sendRevealEmail } from "@/lib/email";
 import { formatBudget } from "@/lib/currency";
+import { suggestGiftIdea } from "@/lib/ai-suggestion";
 
 async function requireHostId() {
   const hostId = await getHostId();
@@ -66,6 +67,34 @@ async function assertRoomOwnership(roomId: string) {
   return room;
 }
 
+export async function updateRoomDetails(roomId: string, _prevState: unknown, formData: FormData) {
+  await assertRoomOwnership(roomId);
+
+  const name = String(formData.get("name") ?? "").trim();
+  const budget = String(formData.get("budget") ?? "").trim();
+  const budgetCurrency = String(formData.get("budgetCurrency") ?? "USD").trim() === "KZT" ? "KZT" : "USD";
+  const revealDateRaw = String(formData.get("revealDate") ?? "").trim();
+  const location = String(formData.get("location") ?? "").trim();
+  const meetingTime = String(formData.get("meetingTime") ?? "").trim();
+
+  if (!name) return { error: "Введите название обмена" };
+
+  await prisma.room.update({
+    where: { id: roomId },
+    data: {
+      name,
+      budget: budget || null,
+      budgetCurrency,
+      revealDate: revealDateRaw ? new Date(revealDateRaw) : null,
+      location: location || null,
+      meetingTime: meetingTime || null,
+    },
+  });
+
+  revalidatePath(`/host/rooms/${roomId}`);
+  return { saved: true };
+}
+
 export async function addExclusion(roomId: string, formData: FormData) {
   const room = await assertRoomOwnership(roomId);
   const a = String(formData.get("participantA") ?? "");
@@ -116,22 +145,30 @@ export async function runDraw(roomId: string) {
   ]);
 
   const host = await prisma.host.findUnique({ where: { id: room.hostId } });
+  const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
 
   const byId = new Map(participants.map((p) => [p.id, p]));
   await Promise.all(
     Array.from(assignment.entries()).map(async ([giverId, recipientId]) => {
       const giver = byId.get(giverId)!;
       const recipient = byId.get(recipientId)!;
+
+      const aiGiftSuggestion = await suggestGiftIdea(recipient.hobbies, recipient.wishlist, budgetLabel);
+      await prisma.participant.update({ where: { id: giverId }, data: { aiGiftSuggestion } }).catch((err) =>
+        console.error("Failed to save AI gift suggestion:", err)
+      );
+
       await sendRevealEmail({
         to: giver.email,
         participantName: giver.name,
         recipientName: recipient.name,
         roomName: room.name,
         hostName: host?.name ?? null,
-        budget: formatBudget(room.budget, room.budgetCurrency),
+        budget: budgetLabel,
         location: room.location,
         meetingTime: room.meetingTime,
         wishlist: recipient.wishlist,
+        aiGiftSuggestion,
         revealUrl: `${process.env.NEXT_PUBLIC_APP_URL}/j/${room.code}/reveal`,
       }).catch((err) => console.error("Failed to send reveal email:", err));
     })

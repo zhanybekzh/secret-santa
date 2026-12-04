@@ -79,3 +79,39 @@ export async function getParticipantId(roomCode: string): Promise<{ participantI
     return null;
   }
 }
+
+const ADMIN_COOKIE = "admin_session";
+
+export async function createAdminSession() {
+  const token = await new SignJWT({ admin: true })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(SESSION_TTL)
+    .sign(secretKey());
+
+  const store = await cookies();
+  store.set(ADMIN_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
+
+export async function isAdmin(): Promise<boolean> {
+  const store = await cookies();
+  const token = store.get(ADMIN_COOKIE)?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, secretKey());
+    return payload.admin === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearAdminSession() {
+  const store = await cookies();
+  store.delete(ADMIN_COOKIE);
+}
