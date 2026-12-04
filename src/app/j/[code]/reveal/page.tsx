@@ -4,6 +4,7 @@ import { getParticipantId } from "@/lib/session";
 import { Card, Eyebrow } from "@/components/ui";
 import { suggestGiftIdeas } from "@/lib/ai-suggestion";
 import { formatBudget } from "@/lib/currency";
+import { RevealConfetti } from "@/components/reveal-confetti";
 
 export default async function RevealPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -34,6 +35,7 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
+      <RevealConfetti />
       <Card className="flex max-w-md flex-col items-center gap-1 text-center">
         <Eyebrow>Личное письмо</Eyebrow>
         <p className="mt-3 text-sm text-muted">Ты даришь подарок:</p>
