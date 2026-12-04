@@ -1,0 +1,51 @@
+import { ButtonHTMLAttributes, InputHTMLAttributes, LabelHTMLAttributes, ReactNode } from "react";
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`w-full rounded-2xl border border-border bg-card p-8 shadow-sm ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+export function Button({
+  className = "",
+  variant = "primary",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
+  const base = "rounded-lg px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  const styles = {
+    primary: "bg-accent text-white hover:bg-[#25573a]",
+    secondary: "bg-card border border-border text-ink hover:bg-accent-light",
+    ghost: "bg-transparent text-accent hover:underline",
+  };
+  return <button className={`${base} ${styles[variant]} ${className}`} {...props} />;
+}
+
+export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...props}
+      className={`w-full rounded-lg border border-border bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-accent ${props.className ?? ""}`}
+    />
+  );
+}
+
+export function Label({ children, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
+  return (
+    <label {...props} className="text-[13px] font-semibold text-ink">
+      {children}
+    </label>
+  );
+}
+
+export function FieldError({ children }: { children?: string | null }) {
+  if (!children) return null;
+  return <p className="text-sm text-red-600">{children}</p>;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-xs font-bold uppercase tracking-wide text-accent">{children}</span>
+  );
+}

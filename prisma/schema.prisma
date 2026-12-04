@@ -1,0 +1,93 @@
+// Prisma schema for Secret Santa app
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoomStatus {
+  COLLECTING
+  DRAWN
+}
+
+enum OtpPurpose {
+  HOST_LOGIN
+  PARTICIPANT_JOIN
+}
+
+model Host {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  rooms     Room[]
+}
+
+model Room {
+  id           String       @id @default(cuid())
+  name         String
+  code         String       @unique // short join code, e.g. ELKA-7X2K
+  budget       String?
+  revealDate   DateTime?
+  location     String?
+  meetingTime  String?
+  status       RoomStatus   @default(COLLECTING)
+  hostId       String
+  host         Host         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  participants Participant[]
+  exclusions   Exclusion[]
+  createdAt    DateTime     @default(now())
+  drawnAt      DateTime?
+}
+
+model Participant {
+  id         String    @id @default(cuid())
+  roomId     String
+  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  name       String
+  email      String
+  verifiedAt DateTime?
+  hobbies    String[]  @default([])
+  wishlist   String[]  @default([])
+  createdAt  DateTime  @default(now())
+
+  // after the draw: the participant this one is giving a gift to
+  assignedToId String?       @unique
+  assignedTo   Participant?  @relation("Assignment", fields: [assignedToId], references: [id])
+  assignedFrom Participant?  @relation("Assignment")
+
+  exclusionsA Exclusion[] @relation("ExclusionA")
+  exclusionsB Exclusion[] @relation("ExclusionB")
+
+  @@unique([roomId, email])
+}
+
+model Exclusion {
+  id             String      @id @default(cuid())
+  roomId         String
+  room           Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  participantAId String
+  participantA   Participant @relation("ExclusionA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantBId String
+  participantB   Participant @relation("ExclusionB", fields: [participantBId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, participantAId, participantBId])
+}
+
+model OtpCode {
+  id         String     @id @default(cuid())
+  email      String
+  code       String
+  purpose    OtpPurpose
+  roomId     String? // set for PARTICIPANT_JOIN codes
+  name       String? // participant/host name captured at request time
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([email, purpose, roomId])
+}

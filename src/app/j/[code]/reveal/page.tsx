@@ -1,0 +1,100 @@
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { getParticipantId } from "@/lib/session";
+import { Card, Eyebrow } from "@/components/ui";
+import { suggestGiftIdea } from "@/lib/ai-suggestion";
+
+export default async function RevealPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  const room = await prisma.room.findUnique({ where: { code: code.toUpperCase() }, include: { host: true } });
+  if (!room) redirect("/");
+
+  const session = await getParticipantId(room.code);
+  if (!session) redirect(`/j/${room.code}`);
+
+  if (room.status !== "DRAWN") redirect(`/j/${room.code}/profile`);
+
+  const me = await prisma.participant.findUnique({
+    where: { id: session.participantId },
+    include: { assignedTo: true },
+  });
+
+  if (!me || !me.assignedTo) redirect(`/j/${room.code}/profile`);
+
+  const recipient = me.assignedTo;
+  const suggestion = suggestGiftIdea(recipient.hobbies, recipient.wishlist);
+
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
+      <Card className="flex max-w-md flex-col items-center gap-1 text-center">
+        <Eyebrow>Личное письмо</Eyebrow>
+        <p className="mt-3 text-sm text-muted">Ты даришь подарок:</p>
+        <h1 className="text-3xl font-bold text-ink">{recipient.name}</h1>
+
+        {recipient.hobbies.length > 0 && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {recipient.hobbies.map((h) => (
+              <span key={h} className="rounded-md bg-accent-light px-3 py-1 text-sm font-semibold text-accent">
+                {h}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="my-5 h-px w-full bg-border" />
+
+        <div className="w-full text-left">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Идеи подарка</span>
+          <ul className="mt-2 flex flex-col gap-2">
+            {recipient.wishlist.length > 0 ? (
+              recipient.wishlist.map((w) => (
+                <li key={w} className="flex items-center gap-2 text-sm text-ink">
+                  <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-accent" />
+                  {w}
+                </li>
+              ))
+            ) : (
+              <li className="text-sm text-muted">Пожеланий пока нет.</li>
+            )}
+          </ul>
+        </div>
+
+        <div className="mt-5 w-full rounded-lg bg-bg p-4 text-left">
+          <span className="text-xs font-bold text-accent">Идея от ИИ</span>
+          <p className="mt-1 text-sm text-ink">{suggestion}</p>
+        </div>
+
+        {room.budget && (
+          <span className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-bold text-white">
+            Бюджет: {room.budget}
+          </span>
+        )}
+
+        {(room.location || room.meetingTime || room.host?.name) && (
+          <div className="mt-5 w-full rounded-lg border border-border p-4 text-left text-sm">
+            {room.host?.name && (
+              <div>
+                <span className="font-semibold text-muted">Организатор: </span>
+                <span className="text-ink">{room.host.name}</span>
+              </div>
+            )}
+            {room.location && (
+              <div className="mt-1">
+                <span className="font-semibold text-muted">Место встречи: </span>
+                <span className="text-ink">{room.location}</span>
+              </div>
+            )}
+            {room.meetingTime && (
+              <div className="mt-1">
+                <span className="font-semibold text-muted">Время встречи: </span>
+                <span className="text-ink">{room.meetingTime}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className="mt-4 text-xs text-muted">Это письмо видно только тебе</p>
+      </Card>
+    </main>
+  );
+}

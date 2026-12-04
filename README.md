@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Тайный Санта
 
-## Getting Started
+Приложение для организации обмена подарками: хост создаёт комнату, друзья
+присоединяются по коду, заполняют анкету, хост запускает жеребьёвку — каждый
+получает письмо с тем, кому дарит подарок.
 
-First, run the development server:
+## Стек
+
+- Next.js 16 (App Router, Server Actions) + TypeScript + Tailwind
+- Prisma 7 + Postgres (адаптер `@prisma/adapter-pg`)
+- Resend — письма с кодами подтверждения и результатом жеребьёвки
+- Сессии — подписанные httpOnly-куки (`jose`), без паролей, вход по коду из письма
+
+## Запуск локально
+
+### 1. База данных (Supabase)
+
+1. Зайдите на [supabase.com](https://supabase.com), создайте проект (бесплатный план).
+2. Project Settings → Database → Connection string → вкладка **URI**, режим
+   **Transaction** (нужен для serverless/Vercel).
+3. Вставьте строку в `.env` как `DATABASE_URL`.
+
+### 2. Почта (Resend)
+
+1. Зайдите на [resend.com](https://resend.com), создайте API-ключ (API Keys → Create).
+2. Вставьте в `.env` как `RESEND_API_KEY`.
+3. Для локальных тестов можно оставить `EMAIL_FROM="Secret Santa <onboarding@resend.dev>"`
+   — письма с этого адреса доходят только на email, которым вы зарегистрированы в Resend.
+   Чтобы слать всем, подтвердите свой домен в Resend (Domains) и укажите его в `EMAIL_FROM`.
+4. Если `RESEND_API_KEY` не задан, письма не отправляются — код просто печатается
+   в консоль сервера (`npm run dev`), этого достаточно для разработки.
+
+### 3. Установка и миграции
 
 ```bash
+npm install
+npx prisma migrate dev --name init
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Приложение откроется на http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Деплой на Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Запушьте репозиторий на GitHub.
+2. Импортируйте его в [vercel.com](https://vercel.com/new).
+3. В Environment Variables добавьте те же переменные, что в `.env`
+   (`DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `SESSION_SECRET`), и
+   `NEXT_PUBLIC_APP_URL` — URL, который выдаст Vercel (можно обновить после
+   первого деплоя).
+4. Перед первым деплоем (или после изменения схемы) прогоните миграции на
+   продакшен-базу: `npx prisma migrate deploy` (локально, с
+   продакшен-`DATABASE_URL` во временной переменной окружения).
 
-## Learn More
+## Структура
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  lib/            — Prisma-клиент, сессии, OTP-коды, email, алгоритм жеребьёвки
+  components/ui.tsx — переиспользуемые UI-примитивы
+  app/
+    page.tsx         — лендинг
+    host/            — вход хоста, дашборд, создание и лобби комнаты
+    j/[code]/         — вход участника по коду комнаты, подтверждение, анкета, раскрытие пары
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Что ещё не сделано (следующие шаги)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Глобальная админ-панель (список всех комнат по всем хостам) — в дизайне
+  была, в коде пока нет.
+- «Живое» обновление лобби сделано через поллинг (обновление каждые 4 сек.),
+  не через WebSocket — для масштаба "друзья/семья" этого достаточно.
+- ИИ-подсказка подарка — сейчас простая эвристика по хобби/вишлисту
+  (`src/lib/ai-suggestion.ts`), не настоящий вызов LLM. Чтобы подключить
+  реальную модель, замените тело `suggestGiftIdea` на вызов API.
+- Email-рассылка результатов жеребьёвки уходит только верифицированным
+  участникам (добавленные вручную хостом без подтверждения — пропускаются).
