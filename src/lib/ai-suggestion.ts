@@ -2,55 +2,92 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) : null;
 
+const IDEA_COUNT = 10;
+
 /**
  * Heuristic fallback — used when no ANTHROPIC_API_KEY is configured, or if
- * the API call fails, so a gift idea is always shown.
+ * the API call fails, so a list of ideas is always shown. Combines wishlist
+ * items (already concrete) with hobby-themed templates to still reach
+ * roughly IDEA_COUNT suggestions without ever just echoing the input back
+ * as a single line.
  */
-function heuristicSuggestion(hobbies: string[], wishlist: string[]): string {
-  if (wishlist.length > 0) {
-    return `В списке пожеланий уже есть хорошие варианты — например «${wishlist[0]}». Если хочется добавить что-то своё, посмотри в сторону тем: ${hobbies.slice(0, 3).join(", ") || "что-то универсальное, например книга или сертификат"}.`;
+function heuristicSuggestions(hobbies: string[], wishlist: string[]): string[] {
+  const templates = (hobby: string) => [
+    `Подарочный сертификат в магазин, связанный с «${hobby}»`,
+    `Аксессуар или мелкое снаряжение для «${hobby}»`,
+    `Книга или мастер-класс по теме «${hobby}»`,
+  ];
+
+  const ideas: string[] = [...wishlist];
+  for (const hobby of hobbies) {
+    ideas.push(...templates(hobby));
+    if (ideas.length >= IDEA_COUNT) break;
   }
-  if (hobbies.length > 0) {
-    return `Пожеланий нет, но есть хобби: ${hobbies.join(", ")}. Попробуй подарок, связанный с одним из них — на универсальный бюджет обычно заходят аксессуары, книги по теме или небольшой сертификат.`;
+  if (ideas.length === 0) {
+    ideas.push(
+      "Универсальный подарочный сертификат (книжный магазин, кафе или маркетплейс)",
+      "Качественный повербанк или термокружка",
+      "Настольная игра для компании"
+    );
   }
-  return "Участник пока не заполнил анкету. Загляните сюда ещё раз позже — идея появится, как только будут хобби или пожелания.";
+
+  return Array.from(new Set(ideas)).slice(0, IDEA_COUNT);
 }
 
 /**
- * Generates a short, concrete gift idea via Claude, grounded in the
- * recipient's hobbies/wishlist and the group's budget. Falls back to a
- * heuristic suggestion if no API key is configured or the call fails, so
- * callers always get a usable string back.
+ * Generates up to IDEA_COUNT concrete, varied gift ideas via Claude, grounded
+ * in the recipient's hobbies AND wishlist together (not just repeating one
+ * back) and fit to the group's budget. Falls back to heuristic suggestions
+ * if no API key is configured or the call fails, so callers always get a
+ * usable, non-empty list back.
  */
-export async function suggestGiftIdea(
+export async function suggestGiftIdeas(
   hobbies: string[],
   wishlist: string[],
   budget?: string | null
-): Promise<string> {
-  if (!anthropic) return heuristicSuggestion(hobbies, wishlist);
+): Promise<string[]> {
+  if (!anthropic) return heuristicSuggestions(hobbies, wishlist);
 
   const facts = [
     hobbies.length ? `Хобби: ${hobbies.join(", ")}.` : "Хобби не указаны.",
-    wishlist.length ? `Пожелания: ${wishlist.join(", ")}.` : "Пожеланий не указано.",
-    budget ? `Бюджет: ${budget}.` : "Бюджет не задан.",
+    wishlist.length ? `Прямые пожелания: ${wishlist.join(", ")}.` : "Прямых пожеланий не указано.",
+    budget ? `Бюджет на подарок: ${budget}.` : "Бюджет не задан — ориентируйся на недорогие варианты.",
   ].join(" ");
 
   try {
     const message = await anthropic.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 200,
+      max_tokens: 600,
       messages: [
         {
           role: "user",
-          content: `Ты помогаешь придумать подарок для игры "Тайный Санта". Вот что известно о человеке, которому дарят подарок: ${facts}\n\nПредложи ОДНУ конкретную идею подарка (не список) в 1-2 предложениях на русском языке. Будь конкретным (с названием товара или типа, а не общими словами вроде "что-то приятное"). Уложись в бюджет, если он задан. Ответь только текстом идеи, без вступлений вроде "Вот идея:".`,
+          content: `Ты помогаешь придумать подарок для игры "Тайный Санта". Вот что известно о человеке, которому дарят подарок: ${facts}
+
+Предложи ровно ${IDEA_COUNT} РАЗНЫХ конкретных идей подарка на русском языке, чтобы даритель мог выбрать то, что ему больше нравится.
+
+Правила:
+- Отталкивайся от ХОББИ в первую очередь — большинство идей должны быть явно связаны с увлечениями человека, а не просто повторять то, что он написал в пожеланиях.
+- Если есть прямые пожелания — можешь включить 1-2 идеи на их основе, но не больше.
+- Каждая идея — конкретный предмет или товар (с названием/типом), а не общая фраза вроде "что-то приятное".
+- Все идеи должны укладываться в указанный бюджет.
+- Идеи не должны повторять друг друга.
+- Ответь СПИСКОМ, ровно одна идея на строку, без нумерации, маркеров, вступлений и пояснений — только сами идеи, каждая в 1 короткое предложение.`,
         },
       ],
     });
 
     const text = message.content.find((block) => block.type === "text")?.text?.trim();
-    return text || heuristicSuggestion(hobbies, wishlist);
+    if (!text) return heuristicSuggestions(hobbies, wishlist);
+
+    const ideas = text
+      .split("\n")
+      .map((line) => line.replace(/^[\s\-•*\d.)]+/, "").trim())
+      .filter(Boolean)
+      .slice(0, IDEA_COUNT);
+
+    return ideas.length > 0 ? ideas : heuristicSuggestions(hobbies, wishlist);
   } catch (err) {
-    console.error("AI gift suggestion failed, falling back to heuristic:", err);
-    return heuristicSuggestion(hobbies, wishlist);
+    console.error("AI gift suggestions failed, falling back to heuristic:", err);
+    return heuristicSuggestions(hobbies, wishlist);
   }
 }

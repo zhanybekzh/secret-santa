@@ -8,7 +8,7 @@ import { generateRoomCode } from "@/lib/codes";
 import { computeDraw } from "@/lib/draw";
 import { sendRevealEmail } from "@/lib/email";
 import { formatBudget } from "@/lib/currency";
-import { suggestGiftIdea } from "@/lib/ai-suggestion";
+import { suggestGiftIdeas } from "@/lib/ai-suggestion";
 
 async function requireHostId() {
   const hostId = await getHostId();
@@ -153,9 +153,9 @@ export async function runDraw(roomId: string) {
       const giver = byId.get(giverId)!;
       const recipient = byId.get(recipientId)!;
 
-      const aiGiftSuggestion = await suggestGiftIdea(recipient.hobbies, recipient.wishlist, budgetLabel);
-      await prisma.participant.update({ where: { id: giverId }, data: { aiGiftSuggestion } }).catch((err) =>
-        console.error("Failed to save AI gift suggestion:", err)
+      const aiGiftSuggestions = await suggestGiftIdeas(recipient.hobbies, recipient.wishlist, budgetLabel);
+      await prisma.participant.update({ where: { id: giverId }, data: { aiGiftSuggestions } }).catch((err) =>
+        console.error("Failed to save AI gift suggestions:", err)
       );
 
       await sendRevealEmail({
@@ -168,7 +168,7 @@ export async function runDraw(roomId: string) {
         location: room.location,
         meetingTime: room.meetingTime,
         wishlist: recipient.wishlist,
-        aiGiftSuggestion,
+        aiGiftSuggestions,
         revealUrl: `${process.env.NEXT_PUBLIC_APP_URL}/j/${room.code}/reveal`,
       }).catch((err) => console.error("Failed to send reveal email:", err));
     })

@@ -129,7 +129,7 @@ export async function sendRevealEmail(params: {
   location?: string | null;
   meetingTime?: string | null;
   wishlist: string[];
-  aiGiftSuggestion?: string | null;
+  aiGiftSuggestions?: string[] | null;
   revealUrl: string;
 }) {
   const subject = `Жеребьёвка «${params.roomName}» готова`;
@@ -139,6 +139,13 @@ export async function sendRevealEmail(params: {
         .map((w) => `<li>${escapeHtml(w)}</li>`)
         .join("")}</ul>`
     : `<p style="margin:8px 0 0;color:${MUTED};font-size:14px;">Пожеланий пока нет.</p>`;
+
+  const aiIdeasHtml =
+    params.aiGiftSuggestions && params.aiGiftSuggestions.length > 0
+      ? `<ol style="margin:8px 0 0;padding-left:18px;color:${INK};font-size:14px;line-height:1.7;">${params.aiGiftSuggestions
+          .map((idea) => `<li>${escapeHtml(idea)}</li>`)
+          .join("")}</ol>`
+      : "";
 
   const details = detailsTable(
     [
@@ -155,15 +162,15 @@ export async function sendRevealEmail(params: {
     <p style="margin:4px 0 0;font-size:26px;font-weight:800;color:${INK};">${escapeHtml(params.recipientName)}</p>
 
     <div style="margin-top:20px;">
-      <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${MUTED};">Идеи подарка</div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${MUTED};">Пожелания от ${escapeHtml(params.recipientName)}</div>
       ${wishlistHtml}
     </div>
 
     ${
-      params.aiGiftSuggestion
+      aiIdeasHtml
         ? `<div style="margin-top:16px;padding:14px;border-radius:12px;background:${BG};">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${BRAND_GREEN};">Идея от ИИ</div>
-            <p style="margin:4px 0 0;font-size:14px;color:${INK};">${escapeHtml(params.aiGiftSuggestion)}</p>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${BRAND_GREEN};">Топ-10 идей от ИИ</div>
+            ${aiIdeasHtml}
           </div>`
         : ""
     }

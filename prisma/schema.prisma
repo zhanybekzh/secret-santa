@@ -66,9 +66,9 @@ model Participant {
   assignedTo   Participant?  @relation("Assignment", fields: [assignedToId], references: [id])
   assignedFrom Participant?  @relation("Assignment")
 
-  // AI-generated gift idea for whoever this participant is giving to — computed
+  // AI-generated gift ideas for whoever this participant is giving to — computed
   // once right after the draw and cached here (keyed by giver, not recipient).
-  aiGiftSuggestion String?
+  aiGiftSuggestions String[] @default([])
 
   exclusionsA Exclusion[] @relation("ExclusionA")
   exclusionsB Exclusion[] @relation("ExclusionB")

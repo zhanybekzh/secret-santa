@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getParticipantId } from "@/lib/session";
 import { Card, Eyebrow } from "@/components/ui";
-import { suggestGiftIdea } from "@/lib/ai-suggestion";
+import { suggestGiftIdeas } from "@/lib/ai-suggestion";
 import { formatBudget } from "@/lib/currency";
 
 export default async function RevealPage({ params }: { params: Promise<{ code: string }> }) {
@@ -26,8 +26,11 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
   const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
   // Normally computed once right after the draw and cached on `me`; fall back
   // to computing it on the fly if it's missing for any reason (e.g. the draw
-  // ran before this field existed).
-  const suggestion = me.aiGiftSuggestion ?? (await suggestGiftIdea(recipient.hobbies, recipient.wishlist, budgetLabel));
+  // ran before this field existed, or before AI ideas were regenerated).
+  const suggestions =
+    me.aiGiftSuggestions.length > 0
+      ? me.aiGiftSuggestions
+      : await suggestGiftIdeas(recipient.hobbies, recipient.wishlist, budgetLabel);
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
@@ -49,7 +52,9 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
         <div className="my-5 h-px w-full bg-border" />
 
         <div className="w-full text-left">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Идеи подарка</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+            Пожелания от {recipient.name}
+          </span>
           <ul className="mt-2 flex flex-col gap-2">
             {recipient.wishlist.length > 0 ? (
               recipient.wishlist.map((w) => (
@@ -64,10 +69,19 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
           </ul>
         </div>
 
-        <div className="mt-5 w-full rounded-lg bg-bg p-4 text-left">
-          <span className="text-xs font-bold text-accent">Идея от ИИ</span>
-          <p className="mt-1 text-sm text-ink">{suggestion}</p>
-        </div>
+        {suggestions.length > 0 && (
+          <div className="mt-5 w-full rounded-lg bg-bg p-4 text-left">
+            <span className="text-xs font-bold text-accent">Топ-{suggestions.length} идей от ИИ</span>
+            <ol className="mt-2 flex flex-col gap-2">
+              {suggestions.map((idea, i) => (
+                <li key={i} className="flex gap-2 text-sm text-ink">
+                  <span className="flex-shrink-0 font-bold text-accent">{i + 1}.</span>
+                  {idea}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
         {budgetLabel && (
           <span className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-bold text-white">
