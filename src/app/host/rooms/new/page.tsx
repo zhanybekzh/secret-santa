@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { createRoom } from "../actions";
-import { Button, Card, Eyebrow, FieldError, Input, Label } from "@/components/ui";
+import { Button, Card, Eyebrow, FieldError, Input, Label, Select } from "@/components/ui";
 
 export default function NewRoomPage() {
   const [state, formAction, pending] = useActionState(createRoom, undefined as { error?: string } | undefined);
@@ -30,7 +30,13 @@ export default function NewRoomPage() {
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
               <Label htmlFor="budget">Бюджет подарка</Label>
-              <Input id="budget" name="budget" placeholder="$25" />
+              <div className="flex gap-2">
+                <Input id="budget" name="budget" placeholder="25" className="flex-1" />
+                <Select name="budgetCurrency" defaultValue="USD" className="w-28">
+                  <option value="USD">USD $</option>
+                  <option value="KZT">KZT ₸</option>
+                </Select>
+              </div>
             </div>
           </div>
           <div className="flex gap-4">

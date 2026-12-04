@@ -51,7 +51,7 @@ export async function verifyParticipantCode(code: string, _prevState: unknown, f
   redirect(`/j/${room.code}/profile`);
 }
 
-export async function saveProfile(code: string, formData: FormData) {
+export async function saveProfile(code: string, _prevState: unknown, formData: FormData) {
   const room = await getRoomByCode(code);
   const session = await getParticipantId(room.code);
   if (!session) redirect(`/j/${room.code}`);
@@ -72,4 +72,5 @@ export async function saveProfile(code: string, formData: FormData) {
   });
 
   revalidatePath(`/j/${room.code}/profile`);
+  return { saved: true };
 }

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getParticipantId } from "@/lib/session";
 import { Card, Eyebrow } from "@/components/ui";
 import { suggestGiftIdea } from "@/lib/ai-suggestion";
+import { formatBudget } from "@/lib/currency";
 
 export default async function RevealPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -23,6 +24,7 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
 
   const recipient = me.assignedTo;
   const suggestion = suggestGiftIdea(recipient.hobbies, recipient.wishlist);
+  const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
@@ -64,9 +66,9 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
           <p className="mt-1 text-sm text-ink">{suggestion}</p>
         </div>
 
-        {room.budget && (
+        {budgetLabel && (
           <span className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-bold text-white">
-            Бюджет: {room.budget}
+            Бюджет: {budgetLabel}
           </span>
         )}
 

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getParticipantId } from "@/lib/session";
-import { Button, Card, Eyebrow, Input, Label } from "@/components/ui";
-import { saveProfile } from "../actions";
+import { Card, Eyebrow } from "@/components/ui";
+import { ProfileForm } from "./profile-form";
+import { formatBudget } from "@/lib/currency";
 
 export default async function ProfilePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -17,7 +18,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ code: 
   const participant = await prisma.participant.findUnique({ where: { id: session.participantId } });
   if (!participant) redirect(`/j/${room.code}`);
 
-  const boundSave = saveProfile.bind(null, room.code);
+  const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
 
   return (
     <main className="flex flex-1 flex-col items-center gap-8 px-6 py-16">
@@ -25,36 +26,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ code: 
         <Eyebrow>Шаг 3 из 3</Eyebrow>
         <h1 className="text-3xl font-bold text-ink">Расскажите Санте о себе</h1>
         <p className="text-sm text-muted">Это увидит только тот, кто вам достанется</p>
-        {room.budget && (
+        {budgetLabel && (
           <span className="mt-1 rounded-md bg-accent-light px-3 py-1.5 text-xs font-bold text-accent">
-            Бюджет от хоста: {room.budget}
+            Бюджет от хоста: {budgetLabel}
           </span>
         )}
       </div>
 
       <Card className="flex max-w-xl flex-col gap-6">
-        <form action={boundSave} className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hobbies">Хобби (через запятую)</Label>
-            <Input
-              id="hobbies"
-              name="hobbies"
-              placeholder="Настолки, кофе, чтение"
-              defaultValue={participant.hobbies.join(", ")}
-            />
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <Label>3 идеи подарка (необязательно)</Label>
-            <Input name="wish1" placeholder="Идея 1" defaultValue={participant.wishlist[0] ?? ""} />
-            <Input name="wish2" placeholder="Идея 2" defaultValue={participant.wishlist[1] ?? ""} />
-            <Input name="wish3" placeholder="Идея 3" defaultValue={participant.wishlist[2] ?? ""} />
-          </div>
-
-          <Button type="submit" className="w-full">
-            Сохранить
-          </Button>
-        </form>
+        <ProfileForm code={room.code} hobbies={participant.hobbies} wishlist={participant.wishlist} />
       </Card>
 
       <div className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm text-muted">

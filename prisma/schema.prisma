@@ -19,6 +19,11 @@ enum OtpPurpose {
   PARTICIPANT_JOIN
 }
 
+enum Currency {
+  USD
+  KZT
+}
+
 model Host {
   id        String   @id @default(cuid())
   name      String
@@ -32,6 +37,7 @@ model Room {
   name         String
   code         String       @unique // short join code, e.g. ELKA-7X2K
   budget       String?
+  budgetCurrency Currency   @default(USD)
   revealDate   DateTime?
   location     String?
   meetingTime  String?

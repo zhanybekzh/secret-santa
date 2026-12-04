@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getHostId } from "@/lib/session";
-import { Button, Card, Eyebrow, Input } from "@/components/ui";
+import { Button, Card, Eyebrow } from "@/components/ui";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CopyLinkButton } from "@/components/copy-link-button";
-import { addExclusion, addParticipantManually, removeExclusion, runDraw } from "../actions";
+import { addExclusion, removeExclusion, runDraw } from "../actions";
 import { DrawButton } from "./draw-button";
+import { formatBudget } from "@/lib/currency";
 
 export default async function RoomLobbyPage({
   params,
@@ -28,20 +29,27 @@ export default async function RoomLobbyPage({
   if (!room || room.hostId !== hostId) redirect("/host/dashboard");
 
   const joinLink = `${process.env.NEXT_PUBLIC_APP_URL}/j/${room.code}`;
+  const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
 
   const inviteLines = [
     `🎁 ${room.host.name} приглашает тебя в Тайного Санту «${room.name}»!`,
     "",
     ...(room.location ? [`📍 Место встречи: ${room.location}`] : []),
     ...(room.meetingTime ? [`🕐 Время встречи: ${room.meetingTime}`] : []),
-    ...(room.budget ? [`🎄 Бюджет подарка: ${room.budget}`] : []),
-    ...(room.location || room.meetingTime || room.budget ? [""] : []),
+    ...(budgetLabel ? [`🎄 Бюджет подарка: ${budgetLabel}`] : []),
+    ...(room.location || room.meetingTime || budgetLabel ? [""] : []),
     "Переходи по ссылке, введи имя и почту — тебе придёт код подтверждения:",
     joinLink,
   ];
   const inviteMessage = inviteLines.join("\n");
-  const boundAddParticipant = addParticipantManually.bind(null, room.id);
   const boundAddExclusion = addExclusion.bind(null, room.id);
+  const unverified = room.participants.filter((p) => !p.verifiedAt);
+  const drawDisabledReason =
+    room.participants.length < 3
+      ? "Нужно минимум 3 участника"
+      : unverified.length > 0
+        ? `Ждём подтверждение почты: ${unverified.map((p) => p.name).join(", ")}`
+        : null;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-7 px-6 py-12">
@@ -93,12 +101,11 @@ export default async function RoomLobbyPage({
             </div>
           ))}
 
-          <form action={boundAddParticipant} className="mt-4 flex gap-2">
-            <Input name="nameOrEmail" placeholder="Имя или email" className="flex-1" />
-            <Button type="submit" variant="secondary">
-              + Добавить
-            </Button>
-          </form>
+          {room.participants.length === 0 && (
+            <p className="py-3 text-sm text-muted">
+              Пока никого — пришлите друзьям ссылку или код, и они появятся здесь сами.
+            </p>
+          )}
         </section>
 
         <aside className="flex w-full max-w-sm flex-col gap-5">
@@ -106,7 +113,7 @@ export default async function RoomLobbyPage({
             <span className="text-xs font-semibold uppercase tracking-wide text-muted">
               Бюджет подарка
             </span>
-            <div className="mt-1 text-2xl font-bold text-ink">{room.budget || "—"}</div>
+            <div className="mt-1 text-2xl font-bold text-ink">{budgetLabel || "—"}</div>
           </Card>
 
           {(room.location || room.meetingTime) && (
@@ -173,10 +180,10 @@ export default async function RoomLobbyPage({
               {room.status === "DRAWN" ? "Жеребьёвка проведена" : "Готовы к жеребьёвке?"}
             </h3>
             <p className="text-sm text-white/60">
-              Участников: {room.participants.length} из минимум 3
+              Участников: {room.participants.length} (подтвердили почту: {room.participants.length - unverified.length})
             </p>
             {room.status !== "DRAWN" && (
-              <DrawButton roomId={room.id} action={runDraw} />
+              <DrawButton roomId={room.id} action={runDraw} disabledReason={drawDisabledReason} />
             )}
           </Card>
 
