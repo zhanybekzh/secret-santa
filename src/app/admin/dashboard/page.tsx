@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { isAdmin } from "@/lib/session";
 import { Button, Card, Eyebrow } from "@/components/ui";
+import { CopyLinkButton } from "@/components/copy-link-button";
+import { EditRoomForm } from "@/components/edit-room-form";
 import { formatBudget } from "@/lib/currency";
-import { logoutAdmin } from "../actions";
+import { adminUpdateRoom, logoutAdmin } from "../actions";
 
 export default async function AdminDashboardPage() {
   if (!(await isAdmin())) redirect("/admin");
@@ -53,22 +55,40 @@ export default async function AdminDashboardPage() {
 
       <div className="flex flex-col gap-3">
         {rooms.length === 0 && <p className="text-sm text-muted">Комнат пока нет.</p>}
-        {rooms.map((room) => (
-          <Card key={room.id} className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="font-bold text-ink">{room.name}</div>
-              <div className="text-sm text-muted">
-                Хост: {room.host.name} ({room.host.email})
+        {rooms.map((room) => {
+          const joinLink = `${process.env.NEXT_PUBLIC_APP_URL}/j/${room.code}`;
+          return (
+            <Card key={room.id} className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="font-bold text-ink">{room.name}</div>
+                  <div className="text-sm text-muted">
+                    Хост: {room.host.name} ({room.host.email})
+                  </div>
+                  <div className="mt-1 text-sm text-muted">
+                    Код: {room.code} · {room._count.participants} участников ·{" "}
+                    {room.status === "DRAWN" ? "жеребьёвка пройдена" : "сбор участников"}
+                    {room.budget ? ` · бюджет ${formatBudget(room.budget, room.budgetCurrency)}` : ""}
+                  </div>
+                </div>
+                <div className="text-xs text-muted">{room.createdAt.toLocaleDateString("ru-RU")}</div>
               </div>
-              <div className="mt-1 text-sm text-muted">
-                Код: {room.code} · {room._count.participants} участников ·{" "}
-                {room.status === "DRAWN" ? "жеребьёвка пройдена" : "сбор участников"}
-                {room.budget ? ` · бюджет ${formatBudget(room.budget, room.budgetCurrency)}` : ""}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyLinkButton link={joinLink} />
+                <EditRoomForm
+                  action={adminUpdateRoom.bind(null, room.id)}
+                  name={room.name}
+                  budget={room.budget}
+                  budgetCurrency={room.budgetCurrency}
+                  revealDate={room.revealDate ? room.revealDate.toISOString().slice(0, 10) : null}
+                  location={room.location}
+                  meetingTime={room.meetingTime}
+                />
               </div>
-            </div>
-            <div className="text-xs text-muted">{room.createdAt.toLocaleDateString("ru-RU")}</div>
-          </Card>
-        ))}
+            </Card>
+          );
+        })}
       </div>
     </main>
   );

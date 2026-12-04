@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { updateRoomDetails } from "../actions";
 import { Button, FieldError, Input, Label, Select } from "@/components/ui";
 
+type FormState = { error?: string; saved?: boolean } | undefined;
+
 export function EditRoomForm({
-  roomId,
+  action,
   name,
   budget,
   budgetCurrency,
@@ -13,7 +14,7 @@ export function EditRoomForm({
   location,
   meetingTime,
 }: {
-  roomId: string;
+  action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   name: string;
   budget: string | null;
   budgetCurrency: string;
@@ -22,11 +23,7 @@ export function EditRoomForm({
   meetingTime: string | null;
 }) {
   const [open, setOpen] = useState(false);
-  const action = updateRoomDetails.bind(null, roomId);
-  const [state, formAction, pending] = useActionState(
-    action,
-    undefined as { error?: string; saved?: boolean } | undefined
-  );
+  const [state, formAction, pending] = useActionState(action, undefined as FormState);
 
   if (!open) {
     return (

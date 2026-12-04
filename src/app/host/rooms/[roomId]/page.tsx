@@ -4,9 +4,9 @@ import { getHostId } from "@/lib/session";
 import { Button, Card, Eyebrow } from "@/components/ui";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CopyLinkButton } from "@/components/copy-link-button";
-import { addExclusion, removeExclusion, runDraw } from "../actions";
+import { addExclusion, removeExclusion, runDraw, updateRoomDetails } from "../actions";
 import { DrawButton } from "./draw-button";
-import { EditRoomForm } from "./edit-room-form";
+import { EditRoomForm } from "@/components/edit-room-form";
 import { formatBudget } from "@/lib/currency";
 
 export default async function RoomLobbyPage({
@@ -135,7 +135,7 @@ export default async function RoomLobbyPage({
           )}
 
           <EditRoomForm
-            roomId={room.id}
+            action={updateRoomDetails.bind(null, room.id)}
             name={room.name}
             budget={room.budget}
             budgetCurrency={room.budgetCurrency}
