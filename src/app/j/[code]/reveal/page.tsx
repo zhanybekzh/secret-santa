@@ -5,6 +5,8 @@ import { Card, Eyebrow } from "@/components/ui";
 import { suggestGiftIdeas } from "@/lib/ai-suggestion";
 import { formatBudget } from "@/lib/currency";
 import { RevealConfetti } from "@/components/reveal-confetti";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { ChatThread } from "./chat-thread";
 
 export default async function RevealPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -18,7 +20,7 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
 
   const me = await prisma.participant.findUnique({
     where: { id: session.participantId },
-    include: { assignedTo: true },
+    include: { assignedTo: true, assignedFrom: true },
   });
 
   if (!me || !me.assignedTo) redirect(`/j/${room.code}/profile`);
@@ -33,9 +35,17 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
       ? me.aiGiftSuggestions
       : await suggestGiftIdeas(recipient.hobbies, recipient.wishlist, budgetLabel);
 
+  const [outgoingMessages, incomingMessages] = await Promise.all([
+    prisma.message.findMany({ where: { giverId: me.id }, orderBy: { createdAt: "asc" } }),
+    me.assignedFrom
+      ? prisma.message.findMany({ where: { giverId: me.assignedFrom.id }, orderBy: { createdAt: "asc" } })
+      : Promise.resolve([]),
+  ]);
+
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16">
       <RevealConfetti />
+      <AutoRefresh />
       <Card className="flex max-w-md flex-col items-center gap-1 text-center">
         <Eyebrow>Личное письмо</Eyebrow>
         <p className="mt-3 text-sm text-muted">Ты даришь подарок:</p>
@@ -116,6 +126,36 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
 
         <p className="mt-4 text-xs text-muted">Это письмо видно только тебе</p>
       </Card>
+
+      <Card className="flex max-w-md flex-col gap-3">
+        <h2 className="text-base font-bold text-ink">Написать {recipient.name}</h2>
+        <p className="text-xs text-muted">
+          Получатель не узнает, что это ты — сообщение переписывается нейтральным тоном, чтобы скрыть твой стиль речи.
+        </p>
+        <ChatThread
+          code={room.code}
+          giverId={me.id}
+          viewerRole="GIVER"
+          otherLabel={`от ${recipient.name}`}
+          placeholder={`Написать ${recipient.name}…`}
+          messages={outgoingMessages}
+        />
+      </Card>
+
+      {me.assignedFrom && (
+        <Card className="flex max-w-md flex-col gap-3">
+          <h2 className="text-base font-bold text-ink">Сообщения от твоего Тайного Санты</h2>
+          <p className="text-xs text-muted">Ты не узнаешь, кто это, пока не наступит день подарков 🎁</p>
+          <ChatThread
+            code={room.code}
+            giverId={me.assignedFrom.id}
+            viewerRole="RECIPIENT"
+            otherLabel="от твоего Тайного Санты"
+            placeholder="Ответить Тайному Санте…"
+            messages={incomingMessages}
+          />
+        </Card>
+      )}
     </main>
   );
 }

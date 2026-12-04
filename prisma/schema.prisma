@@ -24,6 +24,11 @@ enum Currency {
   KZT
 }
 
+enum SenderRole {
+  GIVER
+  RECIPIENT
+}
+
 model Host {
   id        String   @id @default(cuid())
   name      String
@@ -46,6 +51,7 @@ model Room {
   host         Host         @relation(fields: [hostId], references: [id], onDelete: Cascade)
   participants Participant[]
   exclusions   Exclusion[]
+  messages     Message[]
   createdAt    DateTime     @default(now())
   drawnAt      DateTime?
 }
@@ -73,6 +79,9 @@ model Participant {
   exclusionsA Exclusion[] @relation("ExclusionA")
   exclusionsB Exclusion[] @relation("ExclusionB")
 
+  messagesAsGiver     Message[] @relation("MessageGiver")
+  messagesAsRecipient Message[] @relation("MessageRecipient")
+
   @@unique([roomId, email])
 }
 
@@ -86,6 +95,29 @@ model Exclusion {
   participantB   Participant @relation("ExclusionB", fields: [participantBId], references: [id], onDelete: Cascade)
 
   @@unique([roomId, participantAId, participantBId])
+}
+
+// A chat thread is identified by (giverId): the giver has exactly one
+// recipient (their assignment), so all messages between that pair share
+// the same giverId/recipientId. Messages from the GIVER are rewritten by AI
+// into a neutral tone (see src/lib/anonymize-message.ts) before being stored
+// in `text`, so the recipient can't recognize the giver by writing style;
+// `originalText` keeps what was actually typed. Messages from the RECIPIENT
+// are stored as-is, since the giver already knows who the recipient is.
+model Message {
+  id           String      @id @default(cuid())
+  roomId       String
+  room         Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  giverId      String
+  giver        Participant @relation("MessageGiver", fields: [giverId], references: [id], onDelete: Cascade)
+  recipientId  String
+  recipient    Participant @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  senderRole   SenderRole
+  text         String
+  originalText String
+  createdAt    DateTime    @default(now())
+
+  @@index([giverId])
 }
 
 model OtpCode {

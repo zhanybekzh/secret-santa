@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { issueOtp, verifyOtp } from "@/lib/otp";
 import { sendOtpEmail } from "@/lib/email";
 import { createParticipantSession, getParticipantId } from "@/lib/session";
+import { anonymizeMessage } from "@/lib/anonymize-message";
 
 async function getRoomByCode(code: string) {
   const room = await prisma.room.findUnique({ where: { code: code.toUpperCase() }, include: { host: true } });
@@ -73,4 +74,35 @@ export async function saveProfile(code: string, _prevState: unknown, formData: F
 
   revalidatePath(`/j/${room.code}/profile`);
   return { saved: true };
+}
+
+export async function sendChatMessage(code: string, giverId: string, _prevState: unknown, formData: FormData) {
+  const room = await getRoomByCode(code);
+  const session = await getParticipantId(room.code);
+  if (!session) redirect(`/j/${room.code}`);
+
+  const text = String(formData.get("text") ?? "").trim();
+  if (!text) return { error: "Напишите сообщение" };
+
+  const giver = await prisma.participant.findUnique({ where: { id: giverId } });
+  if (!giver || giver.roomId !== room.id || !giver.assignedToId) {
+    return { error: "Чат недоступен" };
+  }
+  const recipientId = giver.assignedToId;
+
+  let senderRole: "GIVER" | "RECIPIENT";
+  if (session.participantId === giverId) senderRole = "GIVER";
+  else if (session.participantId === recipientId) senderRole = "RECIPIENT";
+  else return { error: "Нет доступа к этому чату" };
+
+  // Only the giver's identity needs protecting — the recipient's isn't a
+  // secret from the giver (the giver already sees their name on reveal).
+  const deliveredText = senderRole === "GIVER" ? await anonymizeMessage(text) : text;
+
+  await prisma.message.create({
+    data: { roomId: room.id, giverId, recipientId, senderRole, text: deliveredText, originalText: text },
+  });
+
+  revalidatePath(`/j/${room.code}/reveal`);
+  return { ok: true };
 }
