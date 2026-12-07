@@ -74,7 +74,7 @@ export async function suggestGiftIdeas(
 - Каждая идея — конкретный предмет или товар (с названием/типом), а не общая фраза вроде "что-то приятное".
 - Все идеи должны укладываться в указанный бюджет.
 - Идеи не должны повторять друг друга.
-- Ответь СПИСКОМ, ровно одна идея на строку, без нумерации, маркеров, вступлений и пояснений — только сами идеи, каждая в 1 короткое предложение.`,
+- Ответь СПИСКОМ, ровно одна идея на строку, без нумерации, маркеров, вступлений и пояснений — только сами идеи, каждая в 1 короткое предложение. Даже если хобби и пожелания не указаны — сразу начинай со списка идей, без вступительной фразы.`,
         },
       ],
     });
@@ -85,7 +85,10 @@ export async function suggestGiftIdeas(
     const ideas = text
       .split("\n")
       .map((line) => line.replace(/^[\s\-•*\d.)]+/, "").trim())
-      .filter(Boolean)
+      // Drop any stray intro/outro line the model wrote despite instructions
+      // not to (e.g. "Вот 10 идей в рамках бюджета $444:") — real ideas are
+      // standalone product descriptions, never lines ending in a colon.
+      .filter((line) => Boolean(line) && !line.endsWith(":"))
       .slice(0, IDEA_COUNT);
 
     return ideas.length > 0 ? ideas : heuristicSuggestions(hobbies, wishlist);
