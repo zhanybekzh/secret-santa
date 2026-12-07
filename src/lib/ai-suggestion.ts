@@ -55,7 +55,12 @@ export async function suggestGiftIdeas(
   try {
     const message = await anthropic.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 600,
+      max_tokens: 1024,
+      // Haiku 5.5 runs adaptive thinking by default; for a list-formatting
+      // task like this it can burn the whole token budget "thinking" and
+      // leave no room for the actual text (stop_reason: max_tokens, content
+      // only a thinking block) — disable it so output is reliable.
+      thinking: { type: "disabled" },
       messages: [
         {
           role: "user",

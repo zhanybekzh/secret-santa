@@ -15,7 +15,12 @@ export async function anonymizeMessage(text: string): Promise<string> {
   try {
     const message = await anthropic.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 300,
+      max_tokens: 500,
+      // Haiku 5.5 runs adaptive thinking by default, which can consume the
+      // whole token budget on longer/more complex messages and leave no
+      // room for the rewritten text (see the same fix in ai-suggestion.ts).
+      // This rewrite task doesn't need reasoning, so disable it outright.
+      thinking: { type: "disabled" },
       messages: [
         {
           role: "user",

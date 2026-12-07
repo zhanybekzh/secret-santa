@@ -29,11 +29,16 @@ export default async function RevealPage({ params }: { params: Promise<{ code: s
   const budgetLabel = formatBudget(room.budget, room.budgetCurrency);
   // Normally computed once right after the draw and cached on `me`; fall back
   // to computing it on the fly if it's missing for any reason (e.g. the draw
-  // ran before this field existed, or before AI ideas were regenerated).
-  const suggestions =
-    me.aiGiftSuggestions.length > 0
-      ? me.aiGiftSuggestions
-      : await suggestGiftIdeas(recipient.hobbies, recipient.wishlist, budgetLabel);
+  // ran before this field existed, or before AI ideas were regenerated) —
+  // and persist the result so the auto-refreshing page doesn't call the AI
+  // again on every poll.
+  let suggestions = me.aiGiftSuggestions;
+  if (suggestions.length === 0) {
+    suggestions = await suggestGiftIdeas(recipient.hobbies, recipient.wishlist, budgetLabel);
+    await prisma.participant
+      .update({ where: { id: me.id }, data: { aiGiftSuggestions: suggestions } })
+      .catch((err) => console.error("Failed to cache AI gift suggestions:", err));
+  }
 
   const [outgoingMessages, incomingMessages] = await Promise.all([
     prisma.message.findMany({ where: { giverId: me.id }, orderBy: { createdAt: "asc" } }),
