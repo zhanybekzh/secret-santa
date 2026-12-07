@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { isAdmin } from "@/lib/session";
 import { Button, Card, Eyebrow } from "@/components/ui";
@@ -77,6 +78,11 @@ export default async function AdminDashboardPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/admin/rooms/${room.id}`}>
+                  <Button type="button" variant="secondary">
+                    Подробнее
+                  </Button>
+                </Link>
                 <CopyLinkButton link={joinLink} />
                 <EditRoomForm
                   action={adminUpdateRoom.bind(null, room.id)}
