@@ -167,6 +167,7 @@ export async function runDraw(roomId: string) {
         budget: budgetLabel,
         location: room.location,
         meetingTime: room.meetingTime,
+        hobbies: recipient.hobbies,
         wishlist: recipient.wishlist,
         aiGiftSuggestions,
         revealUrl: `${process.env.NEXT_PUBLIC_APP_URL}/j/${room.code}/reveal`,

@@ -128,11 +128,21 @@ export async function sendRevealEmail(params: {
   budget: string | null;
   location?: string | null;
   meetingTime?: string | null;
+  hobbies: string[];
   wishlist: string[];
   aiGiftSuggestions?: string[] | null;
   revealUrl: string;
 }) {
   const subject = `Жеребьёвка «${params.roomName}» готова`;
+
+  const hobbiesHtml = params.hobbies.length
+    ? `<div style="margin-top:8px;">${params.hobbies
+        .map(
+          (h) =>
+            `<span style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:8px;background:${BG};color:${BRAND_GREEN};font-size:13px;font-weight:600;">${escapeHtml(h)}</span>`
+        )
+        .join("")}</div>`
+    : "";
 
   const wishlistHtml = params.wishlist.length
     ? `<ul style="margin:8px 0 0;padding-left:18px;color:${INK};font-size:14px;line-height:1.6;">${params.wishlist
@@ -160,6 +170,7 @@ export async function sendRevealEmail(params: {
     <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${BRAND_GREEN};">Жеребьёвка готова</p>
     <p style="margin:10px 0 0;font-size:15px;color:${INK};">Привет, ${escapeHtml(params.participantName)}! Ты даришь подарок:</p>
     <p style="margin:4px 0 0;font-size:26px;font-weight:800;color:${INK};">${escapeHtml(params.recipientName)}</p>
+    ${hobbiesHtml}
 
     <div style="margin-top:20px;">
       <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${MUTED};">Пожелания от ${escapeHtml(params.recipientName)}</div>
